@@ -23,16 +23,16 @@ KELAS_INFO = data_pola["kelas_info"]
 
 def buat_kartu_deteksi(img_bgr, bbox, label_key, confidence, ukuran_kartu=260):
     """
-    Memotong area biji dengan margin yang proporsional, lalu menggambar
+    Memotong area biji dengan margin proporsional, lalu menggambar
     bounding box & label setelah di-resize agar teks TIDAK PERNAH terpotong.
     """
     x, y, w, h = bbox
     H_img, W_img = img_bgr.shape[:2]
 
-    # Ambil area potongan dengan padding seimbang (35% dari ukuran terbesar biji)
+    # Ambil area potongan dengan padding seimbang
     pad = int(max(w, h) * 0.35)
     x1 = max(0, x - pad)
-    y1 = max(0, y - pad - 15)  # Ruang ekstra di atas untuk label
+    y1 = max(0, y - pad - 15)
     x2 = min(W_img, x + w + pad)
     y2 = min(H_img, y + h + pad)
 
@@ -63,7 +63,6 @@ def buat_kartu_deteksi(img_bgr, bbox, label_key, confidence, ukuran_kartu=260):
     thickness = 2
     (tw, th), _ = cv2.getTextSize(teks, font, font_scale, thickness)
 
-    # Jika kotak label melewati pinggir kanan kartu, geser ke kiri otomatis
     label_x = min(bx, ukuran_kartu - tw - 10)
     label_x = max(4, label_x)
     label_y = max(by, th + 10)
@@ -131,65 +130,55 @@ print(f"Akurasi Data Uji : {akurasi_uji:.2f}%")
 print("=======================================================")
 
 # ==============================================================================
-# SIMPAN SEMUA 164 HASIL DALAM 1 GAMBAR PANJANG + TAMPILKAN HALAMAN 1 DI LAYAR
+# SIMPAN & TAMPILKAN HASIL DALAM BEBERAPA HALAMAN GRID RAPI (4 BARIS x 5 KOLOM)
 # ==============================================================================
 os.makedirs("hasil_pengujian", exist_ok=True)
 
-# 1. Simpan seluruh 164 biji dalam 1 gambar utuh (8 kolom x 21 baris)
-KOLOM_ALL = 8
-BARIS_ALL = math.ceil(total_uji / KOLOM_ALL)
-fig_all, axes_all = plt.subplots(BARIS_ALL, KOLOM_ALL, figsize=(18, BARIS_ALL * 2.4))
-fig_all.subplots_adjust(wspace=0.06, hspace=0.22)
+KOLOM = 5
+BARIS = 4
+PER_HALAMAN = KOLOM * BARIS
+total_halaman = math.ceil(total_uji / PER_HALAMAN)
 
-for idx in range(BARIS_ALL * KOLOM_ALL):
-    r, c = idx // KOLOM_ALL, idx % KOLOM_ALL
-    ax = axes_all[r, c]
-    if idx < total_uji:
-        item = semua_hasil[idx]
-        ax.imshow(item["gambar"])
-        warna_teks = "green" if item["status"] == "BENAR" else "red"
-        ax.set_title(f"{item['asli']} [{item['status']}]", fontsize=7.5, color=warna_teks, pad=3)
-        for spine in ax.spines.values():
-            spine.set_visible(True)
-            spine.set_edgecolor("black")
-            spine.set_linewidth(1.0)
+for hal in range(total_halaman):
+    mulai = hal * PER_HALAMAN
+    akhir = min(mulai + PER_HALAMAN, total_uji)
+    batch = semua_hasil[mulai:akhir]
+
+    fig, axes = plt.subplots(BARIS, KOLOM, figsize=(16, 13))
+    fig.subplots_adjust(wspace=0.06, hspace=0.18)
+
+    for idx in range(PER_HALAMAN):
+        r = idx // KOLOM
+        c = idx % KOLOM
+        ax = axes[r, c]
+
+        if idx < len(batch):
+            item = batch[idx]
+            ax.imshow(item["gambar"])
+            warna_teks = "green" if item["status"] == "BENAR" else "red"
+            ax.set_title(f"Asli: {item['asli']} [{item['status']}]", fontsize=8.5, color=warna_teks, pad=4)
+            for spine in ax.spines.values():
+                spine.set_visible(True)
+                spine.set_edgecolor("black")
+                spine.set_linewidth(1.2)
+        else:
+            ax.axis("off")
+
+        ax.set_xticks([])
+        ax.set_yticks([])
+
+    plt.suptitle(
+        f"Hasil Pengujian Data Uji Biji Kopi - Halaman {hal+1}/{total_halaman} "
+        f"(Total: {total_uji} Biji | Akurasi: {akurasi_uji:.2f}%)",
+        fontsize=13, fontweight="bold"
+    )
+    
+    nama_file = f"hasil_pengujian/hasil_tes_halaman_{hal+1}.png"
+    plt.savefig(nama_file, dpi=150, bbox_inches="tight")
+    print(f"Tersimpan: {nama_file}")
+
+    # Tampilkan halaman pertama di layar; halaman 1 s.d. 9 semua tersimpan rapi di folder
+    if hal == 0:
+        plt.show()
     else:
-        ax.axis("off")
-    ax.set_xticks([])
-    ax.set_yticks([])
-
-plt.suptitle(
-    f"Hasil Pengujian Seluruh Data Uji Biji Kopi (Total: {total_uji} Biji | Akurasi: {akurasi_uji:.2f}%)",
-    fontsize=14, fontweight="bold", y=0.995
-)
-plt.savefig("hasil_pengujian/semua_164_hasil_tes.png", dpi=150, bbox_inches="tight")
-plt.close(fig_all)
-print("Tersimpan lengkap (164 biji): hasil_pengujian/semua_164_hasil_tes.png")
-
-# 2. Tampilkan preview rapi (4 baris x 5 kolom) di layar agar enak dilihat saat demo
-KOLOM, BARIS = 5, 4
-fig, axes = plt.subplots(BARIS, KOLOM, figsize=(16, 13))
-fig.subplots_adjust(wspace=0.06, hspace=0.18)
-
-for idx in range(BARIS * KOLOM):
-    r, c = idx // KOLOM, idx % KOLOM
-    ax = axes[r, c]
-    if idx < total_uji:
-        item = semua_hasil[idx]
-        ax.imshow(item["gambar"])
-        warna_teks = "green" if item["status"] == "BENAR" else "red"
-        ax.set_title(f"Asli: {item['asli']} [{item['status']}]", fontsize=8.5, color=warna_teks, pad=4)
-        for spine in ax.spines.values():
-            spine.set_visible(True)
-            spine.set_edgecolor("black")
-            spine.set_linewidth(1.2)
-    else:
-        ax.axis("off")
-    ax.set_xticks([])
-    ax.set_yticks([])
-
-plt.suptitle(
-    f"Preview Hasil Pengujian Biji Kopi (Total Diuji: {total_uji} Biji | Akurasi: {akurasi_uji:.2f}%)",
-    fontsize=13, fontweight="bold"
-)
-plt.show()
+        plt.close(fig)
