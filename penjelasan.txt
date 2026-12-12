@@ -1,0 +1,15 @@
+Citra biji kopi
+   ↓
+1. Akuisisi data      (dataset COCO: train / valid / test + bounding box)
+   ↓
+2. Pra-proses         (crop → resize jaga rasio → Gaussian blur)
+   ↓
+3. Segmentasi         (jarak warna L*a*b* ke background → Otsu → morfologi → komponen terbesar)
+   ↓
+4. Ekstraksi fitur    (bentuk + warna + tekstur)
+   ↓
+5. Normalisasi fitur  (StandardScaler)
+   ↓
+6. Klasifikasi        (SVM RBF + Random Forest + Extra Trees, soft voting)
+   ↓
+7. Evaluasi           (akurasi, classification report, confusion matrix)
