@@ -1,0 +1,26 @@
+os.makedirs("/content/drive/MyDrive/hasil_pengujian_v2", exist_ok=True)
+KOLOM, BARIS = 5, 4
+PER_HAL = KOLOM * BARIS
+total_hal = math.ceil(total / PER_HAL)
+
+for hal in range(total_hal):
+    batch = semua_hasil[hal*PER_HAL:(hal+1)*PER_HAL]
+    fig, axes = plt.subplots(BARIS, KOLOM, figsize=(16, 13))
+    fig.subplots_adjust(wspace=0.06, hspace=0.18)
+    for idx in range(PER_HAL):
+        ax = axes[idx // KOLOM, idx % KOLOM]
+        if idx < len(batch):
+            item = batch[idx]
+            ax.imshow(item["gambar"])
+            ax.set_title(f"Asli: {item['asli']} [{item['status']}]", fontsize=8.5,
+                         color="green" if item["status"] == "BENAR" else "red", pad=4)
+        else:
+            ax.axis("off")
+        ax.set_xticks([])
+        ax.set_yticks([])
+    plt.suptitle(f"Hasil Pengujian - Halaman {hal+1}/{total_hal} "
+                 f"(Total: {total} | Akurasi: {akurasi_uji:.2f}%)",
+                 fontsize=13, fontweight="bold")
+    plt.savefig(f"/content/drive/MyDrive/hasil_pengujian_v2/hasil_tes_halaman_{hal+1}.png",
+                dpi=150, bbox_inches="tight")
+    plt.show()
