@@ -15,7 +15,7 @@ for hal in range(total_hal):
             ax.set_title(f"Asli: {item['asli']} [{item['status']}]", fontsize=8.5,
                          color="green" if item["status"] == "BENAR" else "red", pad=4)
         else:
-            ax.axis("off")
+            ax.axis("off")"
         ax.set_xticks([])
         ax.set_yticks([])
     plt.suptitle(f"Hasil Pengujian - Halaman {hal+1}/{total_hal} "
